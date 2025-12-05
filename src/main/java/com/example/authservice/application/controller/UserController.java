@@ -60,15 +60,14 @@ public class UserController {
         return ResponseEntity.ok(response);
     }
 
+    @ResponseStatus(HttpStatus.NO_CONTENT)
     @PutMapping("/{id}")
-    public ResponseEntity<Void> updateUser(@PathVariable UUID id, @RequestBody @Valid UserUpdateRequest dto){
+    public void updateUser(@PathVariable UUID id, @RequestBody @Valid UserUpdateRequest dto){
         log.info("Updating user: {}", id);
 
         userService.updateUser(id, dto);
 
         log.info("User update performed successfully: {}", id );
-
-        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{id}")
@@ -83,12 +82,3 @@ public class UserController {
 
 }
 
-/*
-
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteUser(@PathVariable UUID id) {
-        return ResponseEntity.ok("Excluir usuário: " + id);
-    }
-*
-* */

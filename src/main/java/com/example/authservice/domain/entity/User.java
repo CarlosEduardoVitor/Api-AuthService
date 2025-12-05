@@ -13,94 +13,63 @@ import java.util.*;
 @Getter
 @Builder
 @AllArgsConstructor
-@NoArgsConstructor
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 @ToString(exclude = "password")
-@Table(name = "users")
 @Entity
+@Table(name = "users")
 public class User {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
-    @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
     @NotBlank
     @Size(max = 100)
-    @Column(name = "name", nullable = false, length = 100)
     private String name;
 
     @NotBlank
     @Email
     @Size(max = 120)
-    @Column(name = "email", nullable = false, unique = true, length = 120)
     private String email;
-
 
     @NotBlank
     @Size(min = 8)
-    @Column(name = "password", nullable = false, length = 120)
     private String password;
 
     @ElementCollection(fetch = FetchType.EAGER)
-    @CollectionTable(
-            name = "user_roles",
-            joinColumns = @JoinColumn(name = "user_id", nullable = false)
-    )
-    @Column(name = "role", nullable = false)
     @Enumerated(EnumType.STRING)
+    @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
+    @Column(name = "role")
     @Builder.Default
     private Set<Role> roles = new HashSet<>();
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(nullable = false, updatable = false)
     private Instant createdAt;
 
-    @Column(name = "updated_at", nullable = false)
+    @Column(nullable = false)
     private Instant updatedAt;
 
+    // --- Métodos de domínio ---
+    public void changePassword(String newPassword) { this.password = newPassword; }
+    public void addRole(Role role) { this.roles.add(role); }
+    public Set<Role> getRoles() { return Collections.unmodifiableSet(this.roles); }
+    public void updateName(String newName) {
+        if(newName == null || newName.isBlank()) throw new IllegalArgumentException("Name cannot be empty");
+        this.name = newName.trim();
+    }
+
     @PrePersist
-    public void prePersist() {
+    private void prePersist() {
         Instant now = Instant.now();
         this.createdAt = now;
         this.updatedAt = now;
     }
 
     @PreUpdate
-    public void preUpdate() {
-        this.updatedAt = Instant.now();
-    }
-
-    // Metodos de dominio
-
-    public void addRole(Role role) {
-        this.roles.add(role);
-    }
-
-    public boolean hasRole(Role role) {
-        return this.roles.contains(role);
-    }
-
-    public void changePassword(String newPassword) {
-        this.password = newPassword;
-    }
-
-    public void updateName(String newName) {
-        if (newName == null || newName.isBlank()) {
-            throw new IllegalArgumentException("Name cannot be empty");
-        }
-        this.name = newName.trim();
-    }
-
-    // Equals e HashCode
+    private void preUpdate() { this.updatedAt = Instant.now(); }
 
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof User user)) return false;
-        return Objects.equals(id, user.id);
-    }
-
+    public boolean equals(Object o) { return (this == o) || (o instanceof User u && Objects.equals(id, u.id)); }
     @Override
-    public int hashCode() {
-        return Objects.hash(id);
-    }
+    public int hashCode() { return Objects.hash(id); }
 }
